@@ -1,0 +1,37 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Virtual environments
+.venv/
+venv/
+env/
+Include/
+Lib/
+Scripts/
+pyvenv.cfg
+
+# Data backups
+data/backups/
+
+# Temporary files
+temp/
+tmp/
+*.tmp
+*.temp
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Generated outputs
+outputs/
+
+# IDE files
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,649 @@
+# ============================================================
+# PHASE 18.6 - LATEST PREDICTION DATA PREPARATION
+# ============================================================
+
+import pandas as pd
+from pathlib import Path
+import numpy as np
+import joblib
+
+# ============================================================
+# 1. PROJECT PATH
+# ============================================================
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+DATA_FILE = (
+    PROJECT_ROOT
+    / "data"
+    / "processed"
+    / "nifty50_updated_feature_engineered.csv"
+)
+
+# ============================================================
+# 2. LOAD DATA
+# ============================================================
+
+print("=" * 70)
+print("PHASE 18.6 - LATEST PREDICTION DATA PREPARATION")
+print("=" * 70)
+
+df = pd.read_csv(DATA_FILE)
+
+# Convert Date column
+df["Date"] = pd.to_datetime(df["Date"])
+
+# Sort data chronologically
+df = df.sort_values("Date").reset_index(drop=True)
+
+# Re-create time-based features
+df["Year"] = df["Date"].dt.year
+df["Month"] = df["Date"].dt.month
+
+print("Year and Month features created successfully.")
+print("\nDataset loaded successfully.")
+
+print(f"Total records: {len(df)}")
+print(f"Latest date: {df['Date'].max().date()}")
+
+# ============================================================
+# 3. DEFINE MODEL FEATURES
+# ============================================================
+
+MODEL_FEATURES = [
+    "Open",
+    "High",
+    "Low",
+    "Close",
+    "Volume",
+    "Daily_Return",
+    "Lag_1",
+    "Lag_2",
+    "Lag_3",
+    "Lag_5",
+    "Lag_10",
+    "MA_5",
+    "MA_10",
+    "MA_20",
+    "MA_50",
+    "EMA_12",
+    "EMA_26",
+    "RSI_14",
+    "MACD",
+    "MACD_Signal",
+    "MACD_Histogram",
+    "BB_Middle",
+    "BB_Std",
+    "BB_Upper",
+    "BB_Lower",
+    "Rolling_Volatility_20",
+    "Annualized_Volatility",
+    "Drawdown",
+    "Rolling_Mean_Return_20",
+    "Rolling_Std_Return_20",
+    "Rolling_Sharpe_20",
+    "Year",
+    "Month"
+]
+
+print("\nModel feature count:", len(MODEL_FEATURES))
+
+# ============================================================
+# 4. CHECK REQUIRED FEATURES
+# ============================================================
+
+missing_features = [
+    feature
+    for feature in MODEL_FEATURES
+    if feature not in df.columns
+]
+
+if missing_features:
+
+    print("\nERROR: Missing model features")
+
+    print(missing_features)
+
+else:
+
+    print("All model features available.")
+
+# ============================================================
+# 5. SELECT LATEST DATA
+# ============================================================
+
+latest_row = df.iloc[-1]
+
+latest_date = latest_row["Date"]
+
+print("\nLATEST MARKET DATA")
+
+print(f"Date: {latest_date.date()}")
+print(f"Close: {latest_row['Close']}")
+print(f"Volume: {latest_row['Volume']}")
+
+# ============================================================
+# 6. CHECK FEATURE COMPLETENESS
+# ============================================================
+
+latest_features = latest_row[MODEL_FEATURES]
+
+missing_latest_features = latest_features.isnull().sum()
+
+print("\nMissing values in latest prediction features:")
+
+print(missing_latest_features)
+
+# ============================================================
+# 7. PREPARE PREDICTION INPUT
+# ============================================================
+
+if missing_latest_features == 0:
+
+    prediction_input = pd.DataFrame(
+        [latest_features.values],
+        columns=MODEL_FEATURES
+    )
+
+    print("\nPrediction input created successfully.")
+
+    print("\nPrediction input shape:")
+    print(prediction_input.shape)
+
+    print("\nLatest prediction input:")
+
+    print(prediction_input.to_string(index=False))
+
+else:
+
+    print("\nWARNING: Latest row contains missing features.")
+
+    print("Prediction input cannot be used until resolved.")
+
+# ============================================================
+# 8. FINAL SUMMARY
+# ============================================================
+
+print("\n" + "=" * 70)
+
+print("PHASE 18.6 - STEP 1 COMPLETED")
+
+print("=" * 70)
+
+# ============================================================
+# 2. CHECK AVAILABLE TRAINED MODELS
+# ============================================================
+
+print("\n" + "=" * 70)
+print("PHASE 18.6 - STEP 2: CHECK TRAINED MODELS")
+print("=" * 70)
+
+MODEL_DIR = PROJECT_ROOT / "models"
+
+if MODEL_DIR.exists():
+
+    print("\nModel directory found:")
+    print(MODEL_DIR)
+
+    model_files = list(MODEL_DIR.glob("*"))
+
+    print("\nAvailable model files:")
+
+    for file in model_files:
+        print(file.name)
+
+else:
+
+    print("\nModels directory does not exist.")
+    print("Searching project for saved model files...")
+
+    model_files = list(PROJECT_ROOT.rglob("*.pkl"))
+    model_files += list(PROJECT_ROOT.rglob("*.joblib"))
+
+    for file in model_files:
+        print(file.relative_to(PROJECT_ROOT))
+
+print("\n" + "=" * 70)
+print("PHASE 18.6 - STEP 2 COMPLETED")
+print("=" * 70)
+
+# ============================================================
+# 7. CHECK TRAINED MODELS
+# ============================================================
+
+print("\n" + "=" * 70)
+print("PHASE 18.6 - STEP 2: CHECK TRAINED MODELS")
+print("=" * 70)
+
+MODEL_DIR = PROJECT_ROOT / "models"
+
+if MODEL_DIR.exists():
+
+    print("\nModel directory found:")
+    print(MODEL_DIR)
+
+    model_files = list(MODEL_DIR.glob("*.pkl")) + \
+                  list(MODEL_DIR.glob("*.joblib"))
+
+    if model_files:
+        print("\nSaved model files:")
+
+        for file in model_files:
+            print(file.name)
+
+    else:
+        print("\nNo trained model files found in models directory.")
+
+else:
+
+    print("\nModels directory does not exist.")
+    print("\nChecking only project output directories...")
+
+    search_dirs = [
+        PROJECT_ROOT / "outputs",
+        PROJECT_ROOT / "data" / "processed"
+    ]
+
+    model_files = []
+
+    for directory in search_dirs:
+
+        if directory.exists():
+
+            model_files.extend(directory.glob("*.pkl"))
+            model_files.extend(directory.glob("*.joblib"))
+
+    if model_files:
+
+        print("\nPotential saved model files found:")
+
+        for file in model_files:
+            print(file)
+
+    else:
+
+        print("\nNo saved model files found in project directories.")
+
+print("\n" + "=" * 70)
+print("PHASE 18.6 - STEP 2 COMPLETED")
+print("=" * 70)
+
+# ============================================================
+# 2. CHECK TRAINED MODELS
+# ============================================================
+
+print("\n" + "=" * 70)
+print("PHASE 18.6 - STEP 2: CHECK TRAINED MODELS")
+print("=" * 70)
+
+MODEL_DIR = PROJECT_ROOT / "models"
+
+model_files = []
+
+if MODEL_DIR.exists():
+    model_files.extend(MODEL_DIR.glob("*.pkl"))
+    model_files.extend(MODEL_DIR.glob("*.joblib"))
+
+if model_files:
+    print("\nSaved trained models found:")
+
+    for file in model_files:
+        print(f"\nModel name: {file.name}")
+        print(f"Location: {file}")
+
+else:
+    print("\nNo saved trained models found.")
+
+    print("Please train and save the model first.")
+
+print("\n" + "=" * 70)
+print("PHASE 18.6 - STEP 2 COMPLETED")
+print("=" * 70)
+
+# ============================================================
+# 3. LOAD TRAINED RANDOM FOREST MODEL
+# ============================================================
+
+print("\n" + "=" * 70)
+print("PHASE 18.6 - STEP 3: LOAD TRAINED MODEL")
+print("=" * 70)
+
+import joblib
+
+MODEL_PATH = PROJECT_ROOT / "models" / "random_forest_model.pkl"
+
+if MODEL_PATH.exists():
+
+    random_forest_model = joblib.load(MODEL_PATH)
+
+    print("\nRandom Forest model loaded successfully.")
+    print(f"Model location: {MODEL_PATH}")
+    print(f"Model type: {type(random_forest_model)}")
+
+else:
+
+    print("\nERROR: Trained model file not found.")
+    print("Model cannot be loaded.")
+
+print("\n" + "=" * 70)
+print("PHASE 18.6 - STEP 3 COMPLETED")
+print("=" * 70)
+
+# ============================================================
+# 4. GENERATE LATEST MARKET PREDICTION
+# ============================================================
+
+print("\n" + "=" * 70)
+print("PHASE 18.6 - STEP 4: GENERATE LATEST PREDICTION")
+print("=" * 70)
+
+# Generate prediction
+predicted_return = random_forest_model.predict(prediction_input)[0]
+
+# Latest market information
+latest_date = df["Date"].iloc[-1]
+latest_close = df["Close"].iloc[-1]
+
+# Calculate predicted next-day closing price
+predicted_close = latest_close * (1 + predicted_return / 100)
+
+# Calculate expected price change
+predicted_price_change = predicted_close - latest_close
+
+# Determine predicted direction
+if predicted_return > 0:
+    market_direction = "BULLISH"
+elif predicted_return < 0:
+    market_direction = "BEARISH"
+else:
+    market_direction = "NEUTRAL"
+
+# Display results
+print("\nLATEST MARKET DATA")
+print("-" * 50)
+
+print(f"Last available trading date: {latest_date.date()}")
+print(f"Last closing price:         {latest_close:.2f}")
+
+print("\nMODEL PREDICTION")
+print("-" * 50)
+
+print(f"Predicted next-day return:  {predicted_return:.6f}%")
+print(f"Predicted price change:     {predicted_price_change:.2f}")
+print(f"Predicted closing price:    {predicted_close:.2f}")
+print(f"Predicted market direction: {market_direction}")
+
+print("\n" + "=" * 70)
+print("PHASE 18.6 - STEP 4 COMPLETED")
+print("=" * 70)
+
+# ============================================================
+# 5. RANDOM FOREST PREDICTION UNCERTAINTY
+# ============================================================
+
+print("\n" + "=" * 70)
+print("PHASE 18.6 - STEP 5: PREDICTION UNCERTAINTY ANALYSIS")
+print("=" * 70)
+
+# Generate prediction from each individual tree
+tree_predictions = np.array([
+    tree.predict(prediction_input)[0]
+    for tree in random_forest_model.estimators_
+])
+
+# Calculate statistics
+mean_tree_prediction = np.mean(tree_predictions)
+std_tree_prediction = np.std(tree_predictions)
+
+minimum_tree_prediction = np.min(tree_predictions)
+maximum_tree_prediction = np.max(tree_predictions)
+
+# Prediction range
+prediction_range = maximum_tree_prediction - minimum_tree_prediction
+
+# Percentage of trees predicting positive return
+positive_tree_percentage = np.mean(tree_predictions > 0) * 100
+
+# Percentage of trees predicting negative return
+negative_tree_percentage = np.mean(tree_predictions < 0) * 100
+
+# Display results
+print("\nINDIVIDUAL TREE PREDICTIONS")
+print("-" * 50)
+
+print(f"Number of trees:              {len(tree_predictions)}")
+print(f"Mean tree prediction:         {mean_tree_prediction:.6f}%")
+print(f"Standard deviation:           {std_tree_prediction:.6f}%")
+print(f"Minimum tree prediction:      {minimum_tree_prediction:.6f}%")
+print(f"Maximum tree prediction:      {maximum_tree_prediction:.6f}%")
+print(f"Prediction range:             {prediction_range:.6f}%")
+
+print("\nTREE DIRECTION AGREEMENT")
+print("-" * 50)
+
+print(f"Trees predicting positive:    {positive_tree_percentage:.2f}%")
+print(f"Trees predicting negative:    {negative_tree_percentage:.2f}%")
+
+print("\n" + "=" * 70)
+print("PHASE 18.6 - STEP 5 COMPLETED")
+print("=" * 70)
+
+# ============================================================
+# STEP 6: PREDICTION SIGNAL STRENGTH CLASSIFICATION
+# ============================================================
+
+print("\n" + "=" * 70)
+print("PHASE 18.6 - STEP 6: SIGNAL STRENGTH CLASSIFICATION")
+print("=" * 70)
+
+# ------------------------------------------------------------
+# 1. CALCULATE TREE AGREEMENT
+# ------------------------------------------------------------
+
+tree_agreement = max(
+    positive_tree_percentage,
+    negative_tree_percentage
+)
+
+# ------------------------------------------------------------
+# 2. CLASSIFY MARKET DIRECTION
+# ------------------------------------------------------------
+
+if predicted_return > 0:
+    predicted_direction = "BULLISH"
+
+elif predicted_return < 0:
+    predicted_direction = "BEARISH"
+
+else:
+    predicted_direction = "NEUTRAL"
+
+# ------------------------------------------------------------
+# 3. CLASSIFY SIGNAL STRENGTH
+# ------------------------------------------------------------
+
+if tree_agreement < 55:
+
+    signal_strength = "WEAK / UNCERTAIN SIGNAL"
+
+elif tree_agreement < 65:
+
+    signal_strength = "MODERATE SIGNAL"
+
+elif tree_agreement < 75:
+
+    signal_strength = "STRONG SIGNAL"
+
+else:
+
+    signal_strength = "VERY STRONG SIGNAL"
+
+# ------------------------------------------------------------
+# 4. DISPLAY FINAL CLASSIFICATION
+# ------------------------------------------------------------
+
+print("\nSIGNAL ANALYSIS")
+print("-" * 50)
+
+print(f"Predicted Return:       {predicted_return:.6f}%")
+print(f"Predicted Direction:    {predicted_direction}")
+print(f"Tree Agreement:         {tree_agreement:.2f}%")
+print(f"Signal Strength:        {signal_strength}")
+
+print("\nFINAL MODEL SIGNAL")
+print("-" * 50)
+
+print(f"Direction: {predicted_direction}")
+print(f"Strength:  {signal_strength}")
+
+print("\n" + "=" * 70)
+print("PHASE 18.6 - STEP 6 COMPLETED")
+print("=" * 70)
+
+# ============================================================
+# STEP 7: SAVE DAILY PREDICTION HISTORY
+# ============================================================
+
+print("\n" + "=" * 70)
+print("PHASE 18.6 - STEP 7: SAVE PREDICTION HISTORY")
+print("=" * 70)
+
+from pathlib import Path
+import pandas as pd
+
+# ------------------------------------------------------------
+# 1. DEFINE PREDICTION HISTORY FILE
+# ------------------------------------------------------------
+
+PREDICTION_HISTORY_DIR = PROJECT_ROOT / "outputs" / "predictions"
+
+PREDICTION_HISTORY_DIR.mkdir(
+    parents=True,
+    exist_ok=True
+)
+
+PREDICTION_HISTORY_FILE = (
+    PREDICTION_HISTORY_DIR / "daily_prediction_history.csv"
+)
+
+# ------------------------------------------------------------
+# 2. CREATE CURRENT PREDICTION RECORD
+# ------------------------------------------------------------
+
+current_prediction = pd.DataFrame([{
+
+    "Prediction_Date": latest_date,
+
+    "Actual_Market_Close": latest_close,
+
+    "Predicted_Return_Percentage": predicted_return,
+
+    "Predicted_Price_Change": predicted_price_change,
+
+    "Predicted_Closing_Price": predicted_close,
+
+    "Predicted_Direction": predicted_direction,
+
+    "Tree_Agreement_Percentage": tree_agreement,
+
+    "Signal_Strength": signal_strength
+
+}])
+
+# ------------------------------------------------------------
+# 3. LOAD EXISTING PREDICTION HISTORY
+# ------------------------------------------------------------
+
+if PREDICTION_HISTORY_FILE.exists():
+
+    prediction_history = pd.read_csv(
+        PREDICTION_HISTORY_FILE
+    )
+
+    print("\nExisting prediction history loaded.")
+
+else:
+
+    prediction_history = pd.DataFrame()
+
+    print("\nNew prediction history file will be created.")
+
+# ------------------------------------------------------------
+# 4. PREVENT DUPLICATE PREDICTIONS FOR SAME DATE
+# ------------------------------------------------------------
+
+if not prediction_history.empty:
+
+    prediction_history["Prediction_Date"] = pd.to_datetime(
+        prediction_history["Prediction_Date"]
+    )
+
+    current_prediction["Prediction_Date"] = pd.to_datetime(
+        current_prediction["Prediction_Date"]
+    )
+
+    prediction_date = current_prediction[
+        "Prediction_Date"
+    ].iloc[0]
+
+    prediction_history = prediction_history[
+        prediction_history["Prediction_Date"] != prediction_date
+    ]
+
+# ------------------------------------------------------------
+# 5. APPEND CURRENT PREDICTION
+# ------------------------------------------------------------
+
+prediction_history = pd.concat(
+    [
+        prediction_history,
+        current_prediction
+    ],
+    ignore_index=True
+)
+
+# ------------------------------------------------------------
+# 6. SORT BY DATE
+# ------------------------------------------------------------
+
+prediction_history = prediction_history.sort_values(
+    "Prediction_Date"
+)
+
+# ------------------------------------------------------------
+# 7. SAVE CSV
+# ------------------------------------------------------------
+
+prediction_history.to_csv(
+    PREDICTION_HISTORY_FILE,
+    index=False
+)
+
+# ------------------------------------------------------------
+# 8. DISPLAY SUMMARY
+# ------------------------------------------------------------
+
+print("\nPREDICTION HISTORY SUMMARY")
+print("-" * 50)
+
+print(f"Total predictions saved: {len(prediction_history)}")
+
+print(f"Latest prediction date: "
+      f"{prediction_history['Prediction_Date'].max()}")
+
+print("\nLatest saved prediction:")
+
+print(
+    prediction_history.tail(1).to_string(index=False)
+)
+
+print("\nFile saved successfully:")
+print(PREDICTION_HISTORY_FILE)
+
+# ------------------------------------------------------------
+# 9. COMPLETION
+# ------------------------------------------------------------
+
+print("\n" + "=" * 70)
+print("PHASE 18.6 - STEP 7 COMPLETED")
+print("=" * 70)
