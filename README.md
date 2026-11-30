@@ -137,8 +137,9 @@ Model performance, predictive limitations, and risk should be considered when in
 
 This project does not provide financial advice or guaranteed investment returns.
 
-###*Author
-Karthikendra
+###
+Author
+Karthikendra 
 
 MBA – Finance & Data Analytics
 Interested in Quantitative Finance, Machine Learning, Financial Analytics, and Explainable AI.*
